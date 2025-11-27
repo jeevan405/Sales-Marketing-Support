@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Agent Demo — Support / Reco / Social</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --muted:#9aa4b2;
+      --accent:#4f46e5;
+      --glass: rgba(255,255,255,0.03);
+      --success:#10b981;
+      --danger:#ef4444;
+      --glass-2: rgba(255,255,255,0.02);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      color-scheme: dark;
+    }
+    html,body { height:100%; margin:0; background: linear-gradient(180deg,#071025 0%, #071a2a 100%); color:#e6eef6;}
+    .app {
+      max-width:1100px;
+      margin:28px auto;
+      display:grid;
+      grid-template-columns: 360px 1fr 380px;
+      gap:18px;
+      padding:18px;
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:12px;
+      padding:14px;
+      box-shadow: 0 6px 30px rgba(2,6,23,0.6);
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+    header {
+      grid-column: 1 / -1;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:6px;
+    }
+    h1 { margin:0; font-size:18px; letter-spacing:0.2px;}
+    .muted { color:var(--muted); font-size:13px;}
+    /* Left column: Controls */
+    .left { display:flex; flex-direction:column; gap:12px; height:calc(100vh - 120px); overflow:auto; }
+    .panel-title { font-weight:600; font-size:13px; margin-bottom:8px; }
+    label { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
+    select,input,textarea { width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.04); background:var(--glass); color:inherit; outline:none; }
+    button { cursor:pointer; padding:10px 12px; border-radius:8px; border:0; background:var(--accent); color:white; font-weight:600; }
+    .small { padding:8px 10px; font-size:13px; }
+    .secondary { background:transparent; border:1px solid rgba(255,255,255,0.04); color:var(--muted); font-weight:600; }
+    .muted-pill { background:var(--glass-2); padding:6px 8px; border-radius:999px; font-size:12px; color:var(--muted); display:inline-block; }
+    /* center chat */
+    .chat { display:flex; flex-direction:column; height:calc(100vh - 120px); }
+    .chat-history { flex:1; overflow:auto; padding:12px; display:flex; flex-direction:column; gap:12px; }
+    .msg { max-width:78%; padding:10px 12px; border-radius:12px; line-height:1.3; }
+    .bot { align-self:flex-start; background:linear-gradient(180deg, rgba(79,70,229,0.12), rgba(79,70,229,0.06)); color:#eaf0ff; }
+    .user { align-self:flex-end; background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02)); color: #dbe9f8; border:1px solid rgba(255,255,255,0.02); }
+    .chat-controls { display:flex; gap:8px; align-items:center; padding:10px; border-top:1px solid rgba(255,255,255,0.02); background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent); }
+    .grow { flex:1; }
+    .tool-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    /* Right column: outputs */
+    .right { display:flex; flex-direction:column; gap:12px; height:calc(100vh - 120px); overflow:auto; }
+    .section { margin-bottom:6px; }
+    .product-list { display:grid; grid-template-columns: 1fr 1fr; gap:8px; }
+    .product { background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.02); }
+    .product h4 { margin:0 0 6px 0; font-size:14px; }
+    .tag { display:inline-block; font-size:12px; padding:4px 6px; border-radius:6px; background:rgba(255,255,255,0.02); color:var(--muted); margin-right:6px; }
+    .actions { display:flex; gap:6px; margin-top:8px; }
+    footer.smallprint { grid-column:1/-1; text-align:center; color:var(--muted); font-size:12px; margin-top:12px; }
+    @media (max-width: 980px) {
+      .app { grid-template-columns: 1fr; padding:12px; }
+      .left .card, .right .card { order:2; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Agent Demo — Support • Product Reco • Social</h1>
+        <div class="muted">Local demo — no external APIs required</div>
+      </div>
+      <div style="text-align:right">
+        <div class="muted-pill" id="version">v1.0 — Local</div>
+      </div>
+    </header>
+
+    <!-- LEFT: Controls -->
+    <div class="card left">
+      <div>
+        <div class="panel-title">Agent Controls</div>
+        <label for="mode">Mode</label>
+        <select id="mode" title="Choose agent mode">
+          <option value="support">Support Assistant (FAQ)</option>
+          <option value="recommend">Product Recommendation</option>
+          <option value="social">Social Media Planner</option>
+          <option value="mixed">Mixed / Multi-tool</option>
+        </select>
+      </div>
+
+      <div>
+        <div class="panel-title">Quick Prompts</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="faqBtn" class="small secondary">Common FAQ: Shipping policy</button>
+          <button id="refundBtn" class="small secondary">Common FAQ: Refund process</button>
+          <button id="recoBtn" class="small secondary">Suggest gifts for "photographer"</button>
+          <button id="captionBtn" class="small secondary">Generate social caption (new launch)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel-title">Escalation</div>
+        <label>Escalate complex query</label>
+        <input id="escalateEmail" placeholder="support@company.example" />
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button id="escalateBtn" class="small">Open email</button>
+          <button id="copyTranscript" class="small secondary">Download chat</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel-title">Persistence</div>
+        <div style="display:flex;gap:8px;">
+          <button id="saveChat" class="small secondary">Save chat</button>
+          <button id="loadChat" class="small secondary">Load chat</button>
+          <button id="clearChat" class="small" style="background:var(--danger)">Clear</button>
+        </div>
+        <div class="muted" style="margin-top:8px;font-size:12px;">Chat saved to browser localStorage — works offline.</div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <div class="panel-title">Agent Settings</div>
+        <label>Response creativity</label>
+        <input id="creativity" type="range" min="0" max="10" value="4" />
+        <label style="margin-top:8px">Max product results</label>
+        <input id="maxResults" type="number" min="1" max="12" value="6" />
+      </div>
+
+      <div style="margin-top:auto">
+        <div style="font-size:12px;color:var(--muted)">Created as an all-in-one demo: Support (FAQ), Product Recommendations, and Social content generation. Use the chat for natural language queries.</div>
+      </div>
+    </div>
+
+    <!-- CENTER: Chat -->
+    <div class="card chat">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div><strong>Agent Chat</strong><div class="muted" style="font-size:12px">Type to the agent (try: "What's your refund policy?" or "Find gifts for a photographer")</div></div>
+        <div class="muted" id="stats"></div>
+      </div>
+
+      <div class="chat-history" id="history" aria-live="polite"></div>
+
+      <div class="chat-controls">
+        <input id="userInput" class="grow" placeholder="Ask the agent... (support, recommend, social)" />
+        <button id="sendBtn">Send</button>
+        <button id="clearInput" class="secondary">Clear</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: Tools & Outputs -->
+    <div class="card right">
+      <div class="section">
+        <div class="panel-title">Product Recommendations</div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <select id="recoCategory"><option value="">All categories</option></select>
+          <select id="recoBudget"><option value="">Any price</option><option value="low">Under $50</option><option value="mid">$50–$200</option><option value="high">Above $200</option></select>
+        </div>
+        <div class="product-list" id="productList"></div>
+      </div>
+
+      <div class="section">
+        <div class="panel-title">Social Media Planner</div>
+        <label>Campaign brief</label>
+        <input id="campaignBrief" placeholder="Product launch for eco bottle. Tone: playful" />
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button id="genCaption" class="small">Generate caption</button>
+          <button id="genPlan" class="small secondary">7-day plan</button>
+        </div>
+        <div id="socialOut" style="margin-top:10px; font-size:13px; color:var(--muted)"></div>
+      </div>
+
+      <div class="section">
+        <div class="panel-title">Agent Notes</div>
+        <div class="muted" style="font-size:13px">This local demo uses simple matching + templates to emulate an AI assistant. Replace the JS handler `handleQuery()` to connect to your real NLP/LLM service.</div>
+      </div>
+
+    </div>
+
+    <footer class="smallprint">© Demo Agent • Built for 48-hour challenge — open-source friendly</footer>
+  </div>
+
+  <script>
+    /***********************************************************************
+     * Local Agent Demo
+     * Single-file front-end demo implementing:
+     * - FAQ support (fuzzy word-match)
+     * - Product recommendation (simple filter + scoring)
+     * - Social media caption & 7-day plan generator (templates)
+     * - Chat UI + local persistence + download transcript
+     *
+     * Replace or extend handler functions to plug in real LLMs or backend.
+     ***********************************************************************/
+
+    // ---------- SAMPLE DATA ----------
+    const FAQ_DB = [
+      { q: "What is your shipping policy?", a: "We offer standard shipping (3-7 business days) and express shipping (1-2 business days). Free standard shipping for orders over $50." },
+      { q: "How do I return an item?", a: "You may return any unused item within 30 days. Start a return from your Orders page to receive a prepaid label." },
+      { q: "What is the refund timeline?", a: "Refunds are processed within 5-7 business days after we receive your returned item. It may take longer for banking processing." },
+      { q: "Do you offer international shipping?", a: "Yes — we ship to many countries. Taxes and duties may apply depending on destination." },
+      { q: "How do I contact support?", a: "You can contact support through this agent or email support@company.example. For urgent issues call +1-800-555-0199." }
+    ];
+
+    const PRODUCTS = [
+      { id:1, title:"Compact Tripod (Aluminum)", category:"Photography", price:29, tags:["photography","tripod","gift"], rating:4.6 },
+      { id:2, title:"Mirrorless Camera Bag", category:"Photography", price:69, tags:["bag","camera","travel"], rating:4.4 },
+      { id:3, title:"Wireless Earbuds Pro", category:"Electronics", price:149, tags:["audio","gift","tech"], rating:4.7 },
+      { id:4, title:"Eco Water Bottle (750ml)", category:"Home", price:25, tags:["eco","daily","gift"], rating:4.5 },
+      { id:5, title:"Studio Lighting Kit", category:"Photography", price:219, tags:["lighting","studio","photography"], rating:4.8 },
+      { id:6, title:"Portable SSD 1TB", category:"Electronics", price:119, tags:["storage","tech"], rating:4.6 },
+      { id:7, title:"Leather Camera Strap", category:"Photography", price:39, tags:["accessory","photography","gift"], rating:4.5 },
+      { id:8, title:"Social Media Planner Notebook", category:"Stationery", price:19, tags:["planner","social","gift"], rating:4.2 },
+      { id:9, title:"Smartphone Gimbal", category:"Photography", price:179, tags:["stabilizer","video","photography"], rating:4.4 },
+      { id:10, title:"Creative Filters Set", category:"Photography", price:45, tags:["filters","photography","accessory"], rating:4.1 }
+    ];
+
+    // ---------- UTILITIES ----------
+    const $ = (id)=>document.getElementById(id);
+
+    function sanitizeText(t){ return (t||"").toString().trim(); }
+
+    // Very simple fuzzy scoring: intersection of words normalized by union size
+    function wordScore(a,b){
+      if(!a||!b) return 0;
+      const aw = a.toLowerCase().split(/\W+/).filter(Boolean);
+      const bw = b.toLowerCase().split(/\W+/).filter(Boolean);
+      const seta = new Set(aw); const setb = new Set(bw);
+      let inter=0;
+      seta.forEach(x=>{ if(setb.has(x)) inter++; });
+      const union = new Set([...aw,...bw]).size || 1;
+      return inter/union;
+    }
+
+    // Simple rank: combine tag matches and wordScore
+    function scoreProduct(query, product){
+      const q = query.toLowerCase();
+      let s = 0;
+      // title/description match
+      s += wordScore(q, product.title) * 1.5;
+      // tag presence
+      product.tags.forEach(t=>{ if(q.includes(t.toLowerCase())) s += 0.6; });
+      // category match
+      if(q.includes(product.category.toLowerCase())) s += 0.7;
+      // price hints
+      if(q.includes("cheap") || q.includes("budget") || q.includes("under")) {
+        if(product.price < 60) s += 0.6;
+      }
+      if(q.includes("premium") || q.includes("expensive") || q.includes("best")) {
+        if(product.price > 100) s += 0.6;
+      }
+      // rating bias
+      s += (product.rating - 4.0) * 0.3;
+      return s;
+    }
+
+    // Save and load chat history to localStorage
+    const STORAGE_KEY = "agent_demo_chat_v1";
+    function saveChatToStorage(messages){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+    }
+    function loadChatFromStorage(){
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch(e){ return []; }
+    }
+
+    // ------------- UI & Chat -------------
+    const historyEl = $('history');
+    const sendBtn = $('sendBtn'), userInput = $('userInput'), clearInputBtn = $('clearInput');
+    const modeEl = $('mode'), creativityEl=$('creativity'), maxResultsEl=$('maxResults');
+    const faqBtn = $('faqBtn'), refundBtn = $('refundBtn'), recoBtn = $('recoBtn'), captionBtn = $('captionBtn');
+    const escalateBtn = $('escalateBtn'), escalateEmail = $('escalateEmail');
+    const copyTranscriptBtn = $('copyTranscript');
+    const saveChatBtn = $('saveChat'), loadChatBtn = $('loadChat'), clearChatBtn = $('clearChat');
+    const stats = $('stats');
+
+    let messages = loadChatFromStorage(); // {who:'bot'|'user', text:'', ts:...}
+    renderHistory();
+
+    // initial populate categories
+    const catSet = new Set(PRODUCTS.map(p=>p.category));
+    const catSelect = $('recoCategory');
+    for(const c of catSet){ const o=document.createElement('option'); o.value=c; o.textContent=c; catSelect.appendChild(o); }
+
+    // render product list (initial)
+    renderProductList(PRODUCTS.slice(0,6));
+
+    // send flow
+    sendBtn.addEventListener('click', ()=>{ const txt = sanitizeText(userInput.value); if(!txt) return; appendUserMessage(txt); handleQuery(txt); userInput.value=""; });
+    userInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendBtn.click(); }});
+    clearInputBtn.addEventListener('click', ()=> userInput.value="");
+
+    // quick prompts
+    faqBtn.onclick = ()=>{ appendUserMessage("What's your shipping policy?"); handleQuery("What's your shipping policy?"); };
+    refundBtn.onclick = ()=>{ appendUserMessage("How do I request a refund?"); handleQuery("How do I request a refund?"); };
+    recoBtn.onclick = ()=>{ appendUserMessage("Find gifts for a photographer under $100"); handleQuery("Find gifts for a photographer under $100"); };
+    captionBtn.onclick = ()=>{ appendUserMessage("Write a playful caption for a new eco bottle launch"); handleQuery("Write a playful caption for a new eco bottle launch"); };
+
+    // escalation
+    escalateBtn.onclick = ()=>{
+      const to = sanitizeText(escalateEmail.value) || "support@company.example";
+      // find recent chat snippet
+      const lastUser = [...messages].reverse().find(m=>m.who==="user");
+      const body = encodeURIComponent("Escalation request:\n\nRecent message:\n" + (lastUser? lastUser.text : "N/A") + "\n\nFull chat transcript attached.");
+      window.location.href = `mailto:${to}?subject=Escalation%20Request&body=${body}`;
+    };
+
+    // download transcript
+    copyTranscriptBtn.onclick = ()=>{ const txt = messages.map(m=>`[${new Date(m.ts).toLocaleString()}] ${m.who.toUpperCase()}: ${m.text}`).join("\n\n"); const blob = new Blob([txt],{type:"text/plain"}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download="chat-transcript.txt"; a.click(); };
+
+    // persistence
+    saveChatBtn.onclick = ()=>{ saveChatToStorage(messages); alert("Chat saved locally"); };
+    loadChatBtn.onclick = ()=>{ messages = loadChatFromStorage(); renderHistory(); alert("Chat loaded"); };
+    clearChatBtn.onclick = ()=>{ if(confirm("Clear chat history?")){ messages=[]; renderHistory(); localStorage.removeItem(STORAGE_KEY); } };
+
+    // product filters & social actions
+    $('recoCategory').addEventListener('change', applyProductFilters);
+    $('recoBudget').addEventListener('change', applyProductFilters);
+    $('genCaption').addEventListener('click', ()=>{ const brief = sanitizeText($('campaignBrief').value) || "New product launch"; const caption = generateCaption(brief); $('socialOut').innerHTML = `<div style="margin-bottom:8px"><strong>Caption</strong></div><div>${caption}</div>`; appendBotMessage("[Social Caption Generated] " + caption); });
+    $('genPlan').addEventListener('click', ()=>{ const brief = sanitizeText($('campaignBrief').value) || "New product launch"; const plan = generate7DayPlan(brief); $('socialOut').innerHTML = `<div style="margin-bottom:8px"><strong>7-day Plan</strong></div>${plan.map((p,i)=>`<div style="margin-bottom:6px"><strong>Day ${i+1}:</strong> ${p}</div>`).join('')}`; appendBotMessage("[Social Plan Generated] 7-day plan created"); });
+
+    // Save to storage periodically and update stats
+    setInterval(()=>{ saveChatToStorage(messages); $('version').textContent = `v1.0 — Saved ${messages.length} msgs`; stats.textContent = `${messages.length} msgs`; }, 5000);
+
+    // ---------- RENDERING ----------
+    function renderHistory(){
+      historyEl.innerHTML = "";
+      messages.forEach(m=> renderMessage(m));
+      historyEl.scrollTop = historyEl.scrollHeight;
+    }
+    function renderMessage(m){
+      const d = document.createElement('div');
+      d.className = 'msg ' + (m.who==='bot' ? 'bot' : 'user');
+      d.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">${m.who==='bot' ? 'Agent' : 'You'} • ${new Date(m.ts).toLocaleTimeString()}</div><div>${escapeHtml(m.text).replace(/\n/g,'<br/>')}</div>`;
+      historyEl.appendChild(d);
+      historyEl.scrollTop = historyEl.scrollHeight;
+    }
+    function appendUserMessage(text){
+      const msg = { who:'user', text:sanitizeText(text), ts: Date.now() };
+      messages.push(msg);
+      renderMessage(msg);
+    }
+    function appendBotMessage(text){
+      const msg = { who:'bot', text:sanitizeText(text), ts: Date.now() };
+      messages.push(msg);
+      renderMessage(msg);
+    }
+
+    function escapeHtml(str){
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // ---------- QUERY HANDLER (core of the demo) ----------
+    // This local function emulates an AI agent by:
+    // - Detecting which mode (support/recommend/social/mixed)
+    // - Running simple matching, scoring, and template generation
+    function handleQuery(raw){
+      const mode = modeEl.value;
+      const creativity = parseInt(creativityEl.value,10) || 4;
+      const maxResults = Math.max(1, Math.min(12, parseInt(maxResultsEl.value,10) || 6));
+      const q = sanitizeText(raw);
+
+      // simple detection
+      const qLow = q.toLowerCase();
+      const wantsSupport = /return|refund|shipping|policy|contact|help|support|warranty|issue|problem|error|bug/.test(qLow);
+      const wantsRecommend = /gift|recommend|suggest|find|best|cheap|under|for a|for an|gifts/.test(qLow);
+      const wantsSocial = /caption|post|social|instagram|plan|schedule|tweet|content|launch/.test(qLow);
+
+      // Choose intent based on mode, otherwise detection
+      let intent = 'support';
+      if(mode==='recommend') intent='recommend';
+      else if(mode==='social') intent='social';
+      else if(mode==='support') intent='support';
+      else if(mode==='mixed'){
+        if(wantsRecommend && !wantsSupport) intent='recommend';
+        else if(wantsSocial && !wantsSupport) intent='social';
+        else if(wantsSupport && !wantsRecommend) intent='support';
+        else {
+          // fallback: choose highest scoring path
+          const scores = { support:0, recommend:0, social:0 };
+          FAQ_DB.forEach(f=> scores.support = Math.max(scores.support, wordScore(q,f.q)));
+          const prodScores = PRODUCTS.map(p=>scoreProduct(q,p));
+          scores.recommend = Math.max(...prodScores,0);
+          scores.social = (/caption|post|launch/.test(qLow)) ? 0.6 : 0.1;
+          intent = Object.keys(scores).reduce((a,b)=> scores[a]>=scores[b]?a:b);
+        }
+      } else { // mode === 'support' or other
+        // detection by keywords
+        if(wantsRecommend) intent='recommend';
+        else if(wantsSocial) intent='social';
+        else intent='support';
+      }
+
+      // Now run the chosen mini-handler
+      if(intent==='support') {
+        // find best FAQ match
+        let best = {score:0, item:null};
+        FAQ_DB.forEach(f=>{
+          const s = Math.max(wordScore(q,f.q), wordScore(q,f.a));
+          if(s > best.score){ best = {score:s, item:f}; }
+        });
+        if(best.score >= 0.2) {
+          appendBotMessage(best.item.a + (creativity>6 ? " If you'd like, I can walk you through the return process step-by-step." : ""));
+        } else {
+          // not found — escalate suggestion + helpful tips
+          appendBotMessage("I don't have an exact answer in the FAQ. Here's a suggested next step: try checking your Orders page for return initiation, or click Escalate to email support. \n\nIf you'd like, paste the exact problem and I can try to help further.");
+        }
+      } else if(intent==='recommend') {
+        // score products and show top N
+        const scored = PRODUCTS.map(p=> ({p, s: scoreProduct(q,p)}));
+        scored.sort((a,b)=> b.s - a.s);
+        const results = scored.filter(x=> x.s>0.1 ).slice(0, maxResults).map(x=>x.p);
+        if(results.length===0) {
+          appendBotMessage("I couldn't find strong matches. Try keywords like category (Photography), price hint (under $50), or mention a hobby (travel, audio). Here are some starter suggestions:");
+          renderProductList(PRODUCTS.slice(0, Math.min(maxResults, PRODUCTS.length)));
+        } else {
+          appendBotMessage(`I found ${results.length} product(s) that fit your request. Showing top ${results.length}.`);
+          renderProductList(results);
+        }
+      } else if(intent==='social') {
+        // generate caption & optionally plan if asked
+        const caption = generateCaption(q, creativity);
+        appendBotMessage("Generated caption: " + caption);
+        // if user asked for plan
+        if(/plan|7-day|7 day|schedule|week/i.test(q)) {
+          const plan = generate7DayPlan(q);
+          appendBotMessage("Also created a 7-day plan for the campaign. See the Social Media Planner panel for details.");
+          $('socialOut').innerHTML = `<div style="margin-bottom:8px"><strong>7-day Plan (auto)</strong></div>${plan.map((p,i)=>`<div style="margin-bottom:6px"><strong>Day ${i+1}:</strong> ${p}</div>`).join('')}`;
+        } else {
+          $('socialOut').innerHTML = `<div style="margin-bottom:8px"><strong>Caption</strong></div><div>${caption}</div>`;
+        }
+      } else {
+        appendBotMessage("Sorry — I wasn't able to decide how to help. Try asking 'help with returns' or 'recommend gifts for a photographer'.");
+      }
+    }
+
+    // ---------- Product list render & filters ----------
+    function renderProductList(list){
+      const el = $('productList');
+      el.innerHTML = "";
+      if(!list || list.length===0){ el.innerHTML = "<div class='muted'>No products</div>"; return; }
+      list.forEach(p=>{
+        const d = document.createElement('div'); d.className='product';
+        d.innerHTML = `<h4>${escapeHtml(p.title)}</h4>
+          <div style="font-size:13px;color:var(--muted)">${escapeHtml(p.category)} • $${p.price} • ⭐ ${p.rating}</div>
+          <div style="margin-top:8px">${p.tags.map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join('')}</div>
+          <div class="actions">
+            <button class="small" onclick="addToCart(${p.id})">Add to cart</button>
+            <button class="small secondary" onclick="viewProduct(${p.id})">View</button>
+          </div>`;
+        el.appendChild(d);
+      });
+    }
+
+    function applyProductFilters(){
+      const cat = $('recoCategory').value;
+      const budget = $('recoBudget').value;
+      let list = PRODUCTS.slice();
+      if(cat) list = list.filter(p=>p.category===cat);
+      if(budget==='low') list = list.filter(p=>p.price<50);
+      if(budget==='mid') list = list.filter(p=>p.price>=50 && p.price<=200);
+      if(budget==='high') list = list.filter(p=>p.price>200);
+      renderProductList(list.slice(0, parseInt(maxResultsEl.value||6)));
+    }
+
+    // product actions
+    function addToCart(id){
+      const p = PRODUCTS.find(x=>x.id===id);
+      appendBotMessage(`"${p.title}" added to cart (demo).`);
+      alert(`Added to cart: ${p.title} (demo)`);
+    }
+    function viewProduct(id){
+      const p = PRODUCTS.find(x=>x.id===id);
+      appendBotMessage(`Viewing product: ${p.title} — $${p.price}. Category: ${p.category}.`);
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    // expose to global for onclick usage
+    window.addToCart = addToCart;
+    window.viewProduct = viewProduct;
+
+    // ---------- Social caption generator (template-based) ----------
+    function generateCaption(brief, creativity=4){
+      const tones = ["playful","professional","warm","bold","minimalist"];
+      const chosenTone = tones[Math.min(tones.length-1, Math.floor(creativity/3))] || "friendly";
+      const snippets = [
+        `Meet the new ${brief.includes("bottle")?"eco bottle":"product"} — ${chosenTone} design, planet-friendly materials.`,
+        `Sip smarter. Meet our eco bottle — keeps drinks cold and the planet happy.`,
+        `Launching today: a better bottle for your everyday adventures.`,
+        `Less waste, more style. Our eco bottle drops now — grab yours!`,
+        `Small footprint. Big impact. The eco bottle you’ll actually use every day.`
+      ];
+      // pick a snippet with a little randomness influenced by creativity
+      const idx = Math.floor(Math.random() * Math.min(snippets.length, Math.max(1, 1 + Math.floor(creativity/3))));
+      let caption = snippets[idx];
+      // add CTA based on creativity
+      if(creativity > 5) caption += " 🌿 Tap to shop / Link in bio.";
+      else caption += " — Link in bio.";
+      return caption;
+    }
+
+    function generate7DayPlan(brief){
+      // Simple day-by-day plan: teaser, product highlight, testimonial, how-to, behind-the-scenes, offer, wrap-up
+      const plan = [
+        `Teaser post: hint at something new with a lifestyle shot and the line "Something fresh is coming…"`,
+        `Launch post: product photo + caption: ${generateCaption(brief,6)}`,
+        `Feature post: highlight a technical detail (materials, insulation, eco creds)`,
+        `User story: short testimonial or quote from an early user`,
+        `How-to: short video / carousel showing a use-case (commute, gym, travel)`,
+        `Limited offer: announce a short discount or bundled gift idea`,
+        `Wrap-up: collage of best UGC and CTA to shop (Link in bio)`
+      ];
+      return plan;
+    }
+
+    // helper: escape
+    function escapeHtml(str){
+      return (str||"").replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // ---------- Initialize UI with welcome message ----------
+    if(messages.length===0){
+      appendBotMessage("Hello! I'm your demo agent. I can answer FAQs, recommend products, and generate social captions. Try typing something like: 'What's your refund policy?' or 'Recommend gifts for a photographer under $100'.");
+    } else {
+      renderHistory();
+    }
+
+    // ---------- Small polishing: keyboard shortcuts ----------
+    document.addEventListener('keydown', (e)=>{
+      if((e.ctrlKey || e.metaKey) && e.key==='k'){ e.preventDefault(); userInput.focus(); }
+    });
+
+    // ---------- End of script ----------
+  </script>
+</body>
+</html>
